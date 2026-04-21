@@ -1,0 +1,208 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans), Tahoma, sans-serif; direction: rtl; }
+.wrap { padding: 1.5rem 1rem; max-width: 580px; margin: 0 auto; }
+h1 { font-size: 20px; font-weight: 500; color: var(--color-text-primary); }
+.sub { font-size: 13px; color: var(--color-text-secondary); margin-top: 3px; margin-bottom: 1.5rem; }
+.badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 99px; background: var(--color-background-success); color: var(--color-text-success); margin-right: 6px; vertical-align: middle; }
+
+.record-area { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 1.5rem 0; }
+.btn-wrap { position: relative; display: flex; align-items: center; justify-content: center; }
+.ring { position: absolute; width: 88px; height: 88px; border-radius: 50%; border: 2px solid #E24B4A; opacity: 0; pointer-events: none; }
+.ring1 { animation: none; }
+.ring2 { animation: none; }
+.recording .ring1 { animation: r 1.4s ease-out infinite; }
+.recording .ring2 { animation: r 1.4s ease-out 0.5s infinite; }
+@keyframes r { 0%{transform:scale(1);opacity:.5} 100%{transform:scale(1.7);opacity:0} }
+
+.rec-btn {
+  width: 80px; height: 80px; border-radius: 50%;
+  border: 2px solid var(--color-border-secondary);
+  background: var(--color-background-primary);
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: border-color .2s, transform .1s;
+  position: relative; z-index: 1;
+}
+.rec-btn:hover { border-color: var(--color-border-primary); }
+.rec-btn:active { transform: scale(.96); }
+.rec-btn.recording { border-color: #E24B4A; }
+.rec-btn svg { width: 26px; height: 26px; }
+.stop-icon { display: none; }
+.recording .mic-icon { display: none; }
+.recording .stop-icon { display: block; color: #E24B4A; }
+
+.status { font-size: 13px; color: var(--color-text-secondary); text-align: center; }
+.status.active { color: #E24B4A; }
+.timer { font-size: 18px; font-weight: 500; font-family: var(--font-mono); color: var(--color-text-primary); display: none; }
+.timer.on { display: block; }
+
+.out-card {
+  background: var(--color-background-primary);
+  border: 0.5px solid var(--color-border-tertiary);
+  border-radius: var(--border-radius-lg);
+  padding: 1rem 1.25rem;
+  margin-top: .5rem;
+  min-height: 80px;
+  display: none;
+}
+.out-card.on { display: block; }
+.out-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.out-label { font-size: 12px; color: var(--color-text-secondary); }
+.out-actions { display: flex; gap: 6px; }
+.action-btn { font-size: 12px; padding: 3px 10px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: transparent; color: var(--color-text-secondary); cursor: pointer; }
+.action-btn:hover { background: var(--color-background-secondary); }
+.out-text { font-size: 16px; line-height: 1.9; color: var(--color-text-primary); direction: rtl; text-align: right; white-space: pre-wrap; }
+.interim { color: var(--color-text-tertiary); }
+
+.no-support { background: var(--color-background-warning); border: 0.5px solid var(--color-border-warning); border-radius: var(--border-radius-md); padding: .75rem 1rem; font-size: 13px; color: var(--color-text-warning); display: none; margin-bottom: 1rem; }
+.no-support.on { display: block; }
+.err { font-size: 13px; color: #E24B4A; text-align: center; display: none; }
+.err.on { display: block; }
+
+.info-row { display: flex; gap: 8px; margin-top: 1rem; }
+.info-chip { font-size: 12px; color: var(--color-text-secondary); background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 4px 10px; }
+</style>
+
+<div class="wrap">
+  <h2 class="sr-only">اپلیکیشن تبدیل صوت به متن فارسی رایگان</h2>
+  <h1>تبدیل صوت به متن فارسی <span class="badge">رایگان</span></h1>
+  <p class="sub">بدون API Key — مستقیم در مرورگر</p>
+
+  <div class="no-support" id="noSupport">
+    مرورگر شما پشتیبانی نمی‌کند. لطفاً از Chrome یا Edge استفاده کنید.
+  </div>
+
+  <div class="record-area">
+    <div class="btn-wrap" id="btnWrap">
+      <div class="ring ring1"></div>
+      <div class="ring ring2"></div>
+      <button class="rec-btn" id="recBtn" onclick="toggle()">
+        <svg class="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="2" width="6" height="12" rx="3"/>
+          <path d="M5 10a7 7 0 0 0 14 0"/>
+          <line x1="12" y1="19" x2="12" y2="22"/>
+          <line x1="9" y1="22" x2="15" y2="22"/>
+        </svg>
+        <svg class="stop-icon" viewBox="0 0 24 24" fill="currentColor" width="26" height="26">
+          <rect x="6" y="6" width="12" height="12" rx="2"/>
+        </svg>
+      </button>
+    </div>
+    <div class="timer" id="timer">0:00</div>
+    <p class="status" id="status">برای شروع ضبط کلیک کنید</p>
+    <p class="err" id="err"></p>
+  </div>
+
+  <div class="out-card" id="outCard">
+    <div class="out-top">
+      <span class="out-label">متن تبدیل‌شده</span>
+      <div class="out-actions">
+        <button class="action-btn" onclick="clearAll()">پاک کردن</button>
+        <button class="action-btn" id="copyBtn" onclick="copyText()">کپی</button>
+      </div>
+    </div>
+    <div class="out-text" id="outText"></div>
+  </div>
+
+  <div class="info-row">
+    <span class="info-chip">زبان: فارسی</span>
+    <span class="info-chip">Web Speech API</span>
+    <span class="info-chip">Chrome / Edge</span>
+  </div>
+</div>
+
+<script>
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recog = null, running = false, finalText = '', secs = 0, interval = null;
+
+if (!SpeechRecognition) {
+  document.getElementById('noSupport').classList.add('on');
+  document.getElementById('recBtn').disabled = true;
+}
+
+function buildRecog() {
+  recog = new SpeechRecognition();
+  recog.lang = 'fa-IR';
+  recog.continuous = true;
+  recog.interimResults = true;
+
+  recog.onresult = e => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) finalText += t + ' ';
+      else interim = t;
+    }
+    const card = document.getElementById('outCard');
+    const out = document.getElementById('outText');
+    card.classList.add('on');
+    out.innerHTML = finalText + (interim ? '<span class="interim">' + interim + '</span>' : '');
+  };
+
+  recog.onerror = e => {
+    const msgs = { 'not-allowed': 'دسترسی به میکروفون رد شد', 'no-speech': 'صدایی شنیده نشد', 'network': 'خطای شبکه' };
+    showErr(msgs[e.error] || 'خطا: ' + e.error);
+    stopUI();
+  };
+
+  recog.onend = () => { if (running) recog.start(); };
+}
+
+function toggle() {
+  if (!SpeechRecognition) return;
+  running ? stopRec() : startRec();
+}
+
+function startRec() {
+  hideErr();
+  buildRecog();
+  recog.start();
+  running = true;
+  secs = 0;
+  interval = setInterval(() => {
+    secs++;
+    const m = Math.floor(secs / 60), s = secs % 60;
+    document.getElementById('timer').textContent = m + ':' + String(s).padStart(2,'0');
+  }, 1000);
+  document.getElementById('recBtn').classList.add('recording');
+  document.getElementById('btnWrap').classList.add('recording');
+  document.getElementById('timer').classList.add('on');
+  document.getElementById('status').textContent = 'در حال گوش دادن... کلیک کنید تا متوقف شود';
+  document.getElementById('status').classList.add('active');
+}
+
+function stopRec() {
+  running = false;
+  if (recog) recog.stop();
+  stopUI();
+}
+
+function stopUI() {
+  running = false;
+  clearInterval(interval);
+  document.getElementById('recBtn').classList.remove('recording');
+  document.getElementById('btnWrap').classList.remove('recording');
+  document.getElementById('timer').classList.remove('on');
+  document.getElementById('status').textContent = 'برای ضبط مجدد کلیک کنید';
+  document.getElementById('status').classList.remove('active');
+}
+
+function clearAll() {
+  finalText = '';
+  document.getElementById('outText').innerHTML = '';
+  document.getElementById('outCard').classList.remove('on');
+}
+
+function copyText() {
+  const text = document.getElementById('outText').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = 'کپی شد!';
+    setTimeout(() => btn.textContent = 'کپی', 1500);
+  });
+}
+
+function showErr(msg) { const e = document.getElementById('err'); e.textContent = msg; e.classList.add('on'); }
+function hideErr() { document.getElementById('err').classList.remove('on'); }
+</script>

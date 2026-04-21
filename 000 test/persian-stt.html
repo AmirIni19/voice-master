@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تبدیل صوت به متن فارسی — آفلاین</title>
+<style>
+  :root {
+    --bg: #0f0f10;
+    --surface: #1a1a1d;
+    --surface2: #242428;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.15);
+    --text: #f0ede8;
+    --muted: #8a8780;
+    --accent: #c8a96e;
+    --accent2: #a07840;
+    --danger: #c0504a;
+    --success: #4a9e6e;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: Tahoma, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    direction: rtl;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 560px;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .logo-icon {
+    width: 40px; height: 40px;
+    background: var(--accent);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .logo-icon svg { width: 22px; height: 22px; color: #1a1208; }
+
+  h1 { font-size: 22px; font-weight: 600; color: var(--text); }
+
+  .badges { display: flex; gap: 6px; justify-content: center; margin-top: 8px; flex-wrap: wrap; }
+  .badge {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 99px;
+    border: 1px solid var(--border2);
+    color: var(--muted);
+    letter-spacing: 0.02em;
+  }
+  .badge.green { border-color: var(--success); color: var(--success); }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+
+  .card-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 10px;
+  }
+
+  /* Model selector */
+  .model-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .model-opt {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    text-align: right;
+  }
+  .model-opt:hover { border-color: var(--border2); }
+  .model-opt.selected { border-color: var(--accent); background: rgba(200,169,110,0.06); }
+  .model-opt.disabled { opacity: 0.4; cursor: not-allowed; }
+  .model-name { font-size: 14px; font-weight: 500; color: var(--text); }
+  .model-desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .model-size { font-size: 11px; color: var(--accent); margin-top: 4px; }
+
+  /* Progress */
+  .progress-area { display: none; }
+  .progress-area.visible { display: block; }
+  .progress-label { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .progress-bar-wrap {
+    background: var(--surface2);
+    border-radius: 99px;
+    height: 6px;
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 99px;
+    width: 0%;
+    transition: width 0.3s;
+  }
+  .progress-pct { font-size: 12px; color: var(--accent); margin-top: 5px; text-align: left; direction: ltr; }
+
+  /* Load button */
+  .load-btn {
+    width: 100%;
+    margin-top: 10px;
+    padding: 10px;
+    background: var(--accent);
+    color: #1a1208;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .load-btn:hover { background: #d4b87a; }
+  .load-btn:active { transform: scale(0.98); }
+  .load-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* Record area */
+  .record-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 1.5rem 0;
+  }
+
+  .btn-wrap { position: relative; display: flex; align-items: center; justify-content: center; }
+  .ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 2px solid var(--danger);
+    opacity: 0;
+    pointer-events: none;
+    width: 88px; height: 88px;
+  }
+  .recording .ring { animation: pulse 1.5s ease-out infinite; }
+  .recording .ring:nth-child(2) { animation-delay: 0.5s; }
+  @keyframes pulse { 0%{transform:scale(1);opacity:.5} 100%{transform:scale(1.7);opacity:0} }
+
+  .rec-btn {
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    border: 2px solid var(--border2);
+    background: var(--surface);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    position: relative; z-index: 1;
+    transition: border-color 0.2s, transform 0.1s;
+  }
+  .rec-btn:hover:not(:disabled) { border-color: rgba(255,255,255,0.3); }
+  .rec-btn:active:not(:disabled) { transform: scale(0.96); }
+  .rec-btn.recording { border-color: var(--danger); }
+  .rec-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .rec-btn svg { width: 28px; height: 28px; color: var(--text); }
+  .stop-icon { display: none; }
+  .recording .mic-icon { display: none; }
+  .recording .stop-icon { display: block !important; color: var(--danger); }
+
+  .timer {
+    font-size: 20px; font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    font-family: monospace;
+    color: var(--text);
+    display: none;
+  }
+  .timer.on { display: block; }
+
+  .status-text { font-size: 13px; color: var(--muted); text-align: center; }
+  .status-text.active { color: var(--danger); }
+  .status-text.processing { color: var(--accent); }
+
+  .dots { display: none; gap: 4px; align-items: center; margin-top: 4px; }
+  .dots.on { display: flex; }
+  .dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--accent);
+    animation: blink 1.2s infinite;
+  }
+  .dot:nth-child(2) { animation-delay: .2s; }
+  .dot:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%,80%,100%{opacity:.2} 40%{opacity:1} }
+
+  /* Output */
+  .out-card { display: none; }
+  .out-card.on { display: block; }
+  .out-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .out-actions { display: flex; gap: 6px; }
+  .act-btn {
+    font-size: 12px; padding: 4px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s, color 0.15s;
+  }
+  .act-btn:hover { background: var(--surface2); color: var(--text); }
+
+  .out-text {
+    font-size: 17px;
+    line-height: 2;
+    color: var(--text);
+    direction: rtl;
+    text-align: right;
+    min-height: 60px;
+    white-space: pre-wrap;
+  }
+  .interim { color: var(--muted); }
+
+  .err { font-size: 13px; color: var(--danger); text-align: center; display: none; margin-top: 6px; }
+  .err.on { display: block; }
+
+  .footer { text-align: center; margin-top: 1.5rem; font-size: 11px; color: var(--muted); line-height: 1.8; }
+  .footer a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="2" width="6" height="12" rx="3"/>
+          <path d="M5 10a7 7 0 0 0 14 0"/>
+          <line x1="12" y1="19" x2="12" y2="22"/>
+        </svg>
+      </div>
+      <h1>صوت به متن فارسی</h1>
+    </div>
+    <div class="badges">
+      <span class="badge green">کاملاً آفلاین</span>
+      <span class="badge">بدون API Key</span>
+      <span class="badge">Whisper AI</span>
+    </div>
+  </div>
+
+  <!-- Model selection -->
+  <div class="card" id="modelCard">
+    <div class="card-label">انتخاب مدل</div>
+    <div class="model-options">
+      <div class="model-opt" id="opt-tiny" onclick="selectModel('tiny')">
+        <div class="model-name">Tiny</div>
+        <div class="model-desc">سریع‌ترین، کمترین دقت</div>
+        <div class="model-size">~150 MB</div>
+      </div>
+      <div class="model-opt selected" id="opt-small" onclick="selectModel('small')">
+        <div class="model-name">Small ✓</div>
+        <div class="model-desc">توصیه‌شده برای فارسی</div>
+        <div class="model-size">~500 MB</div>
+      </div>
+    </div>
+
+    <div class="progress-area" id="progressArea">
+      <div style="height:12px"></div>
+      <div class="progress-label" id="progressLabel">در حال دانلود مدل...</div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+      <div class="progress-pct" id="progressPct">0%</div>
+    </div>
+
+    <button class="load-btn" id="loadBtn" onclick="loadModel()">دانلود و بارگذاری مدل</button>
+  </div>
+
+  <!-- Record -->
+  <div class="card">
+    <div class="record-area">
+      <div class="btn-wrap" id="btnWrap">
+        <div class="ring"></div>
+        <div class="ring"></div>
+        <button class="rec-btn" id="recBtn" onclick="toggleRecord()" disabled>
+          <svg class="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="2" width="6" height="12" rx="3"/>
+            <path d="M5 10a7 7 0 0 0 14 0"/>
+            <line x1="12" y1="19" x2="12" y2="22"/>
+            <line x1="9" y1="22" x2="15" y2="22"/>
+          </svg>
+          <svg class="stop-icon" viewBox="0 0 24 24" fill="currentColor" width="28" height="28" style="display:none">
+            <rect x="6" y="6" width="12" height="12" rx="2"/>
+          </svg>
+        </button>
+      </div>
+      <div class="timer" id="timer">0:00</div>
+      <p class="status-text" id="statusText">ابتدا مدل را بارگذاری کنید</p>
+      <div class="dots" id="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+      <p class="err" id="err"></p>
+    </div>
+
+    <div class="out-card" id="outCard">
+      <div class="out-top">
+        <div class="card-label" style="margin:0">متن تبدیل‌شده</div>
+        <div class="out-actions">
+          <button class="act-btn" onclick="clearAll()">پاک کردن</button>
+          <button class="act-btn" id="copyBtn" onclick="copyText()">کپی</button>
+        </div>
+      </div>
+      <div class="out-text" id="outText"></div>
+    </div>
+  </div>
+
+  <div class="footer">
+    مدل پس از دانلود در مرورگر کش می‌شود — دفعات بعد نیاز به اینترنت نیست<br>
+    پشتیبانی از Chrome و Edge · <a href="https://github.com/xenova/transformers.js" target="_blank">Transformers.js</a>
+  </div>
+</div>
+
+<script type="module">
+import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2';
+
+env.allowLocalModels = false;
+
+let transcriber = null;
+let selectedModel = 'small';
+let isRecording = false;
+let mediaRecorder = null;
+let chunks = [];
+let timerInterval = null;
+let secs = 0;
+let finalText = '';
+
+window.selectModel = function(m) {
+  if (transcriber) return;
+  selectedModel = m;
+  document.querySelectorAll('.model-opt').forEach(el => el.classList.remove('selected'));
+  const opt = document.getElementById('opt-' + m);
+  opt.classList.add('selected');
+  opt.querySelector('.model-name').textContent = m.charAt(0).toUpperCase() + m.slice(1) + ' ✓';
+  ['tiny','small'].filter(x=>x!==m).forEach(x=>{
+    const el = document.getElementById('opt-' + x);
+    el.querySelector('.model-name').textContent = x.charAt(0).toUpperCase() + x.slice(1);
+  });
+};
+
+window.loadModel = async function() {
+  const btn = document.getElementById('loadBtn');
+  const progressArea = document.getElementById('progressArea');
+  btn.disabled = true;
+  btn.textContent = 'در حال بارگذاری...';
+  progressArea.classList.add('visible');
+  document.querySelectorAll('.model-opt').forEach(el => el.classList.add('disabled'));
+  setStatus('در حال دانلود مدل Whisper...');
+
+  try {
+    transcriber = await pipeline(
+      'automatic-speech-recognition',
+      'Xenova/whisper-' + selectedModel,
+      {
+        progress_callback: (p) => {
+          if (p.status === 'downloading' || p.status === 'progress') {
+            const pct = p.progress ? Math.round(p.progress) : 0;
+            document.getElementById('progressBar').style.width = pct + '%';
+            document.getElementById('progressPct').textContent = pct + '%';
+            document.getElementById('progressLabel').textContent =
+              'دانلود فایل: ' + (p.file || '');
+          }
+        }
+      }
+    );
+
+    document.getElementById('modelCard').style.display = 'none';
+    document.getElementById('recBtn').disabled = false;
+    setStatus('مدل آماده‌ست — برای ضبط کلیک کنید');
+  } catch(e) {
+    btn.disabled = false;
+    btn.textContent = 'تلاش مجدد';
+    showErr('خطا در بارگذاری مدل: ' + e.message);
+  }
+};
+
+window.toggleRecord = async function() {
+  if (!transcriber) return;
+  isRecording ? stopRec() : startRec();
+};
+
+async function startRec() {
+  hideErr();
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    chunks = [];
+    mediaRecorder = new MediaRecorder(stream);
+    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+    mediaRecorder.onstop = () => processAudio(stream);
+    mediaRecorder.start();
+    isRecording = true;
+    secs = 0;
+    timerInterval = setInterval(() => {
+      secs++;
+      const m = Math.floor(secs/60), s = secs%60;
+      document.getElementById('timer').textContent = m+':'+String(s).padStart(2,'0');
+    }, 1000);
+    document.getElementById('recBtn').classList.add('recording');
+    document.getElementById('btnWrap').classList.add('recording');
+    document.getElementById('timer').classList.add('on');
+    setStatus('در حال گوش دادن... کلیک کنید تا متوقف شود', 'active');
+  } catch(e) {
+    showErr('دسترسی به میکروفون ممکن نیست');
+  }
+}
+
+function stopRec() {
+  isRecording = false;
+  if (mediaRecorder) mediaRecorder.stop();
+  clearInterval(timerInterval);
+  document.getElementById('recBtn').classList.remove('recording');
+  document.getElementById('btnWrap').classList.remove('recording');
+  document.getElementById('timer').classList.remove('on');
+  document.getElementById('recBtn').disabled = true;
+  setStatus('در حال پردازش...', 'processing');
+  document.getElementById('dots').classList.add('on');
+}
+
+async function processAudio(stream) {
+  stream.getTracks().forEach(t => t.stop());
+  const blob = new Blob(chunks, { type: 'audio/webm' });
+  const arrayBuf = await blob.arrayBuffer();
+  const audioCtx = new AudioContext({ sampleRate: 16000 });
+  const audioBuf = await audioCtx.decodeAudioData(arrayBuf);
+  const float32 = audioBuf.getChannelData(0);
+
+  try {
+    const result = await transcriber(float32, {
+      language: 'persian',
+      task: 'transcribe',
+      chunk_length_s: 30,
+      stride_length_s: 5,
+    });
+    document.getElementById('dots').classList.remove('on');
+    const text = result.text.trim();
+    if (text) {
+      finalText += text + ' ';
+      document.getElementById('outText').textContent = finalText;
+      document.getElementById('outCard').classList.add('on');
+    }
+    setStatus('برای ضبط مجدد کلیک کنید');
+  } catch(e) {
+    document.getElementById('dots').classList.remove('on');
+    showErr('خطا در پردازش: ' + e.message);
+    setStatus('برای ضبط مجدد کلیک کنید');
+  }
+
+  document.getElementById('recBtn').disabled = false;
+}
+
+window.clearAll = function() {
+  finalText = '';
+  document.getElementById('outText').textContent = '';
+  document.getElementById('outCard').classList.remove('on');
+};
+
+window.copyText = function() {
+  navigator.clipboard.writeText(finalText.trim()).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = 'کپی شد!';
+    setTimeout(() => btn.textContent = 'کپی', 1500);
+  });
+};
+
+function setStatus(msg, cls = '') {
+  const el = document.getElementById('statusText');
+  el.textContent = msg;
+  el.className = 'status-text' + (cls ? ' ' + cls : '');
+}
+function showErr(msg) { const e = document.getElementById('err'); e.textContent = msg; e.classList.add('on'); }
+function hideErr() { document.getElementById('err').classList.remove('on'); }
+</script>
+</body>
+</html>

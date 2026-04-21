@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="نگار - تبدیل گفتار فارسی به متن و بازنویسی حرفه‌ای برای پاسخ تیکتینگ مشتریان"
+    />
+    <title>نگار | گفتار به متن + پاسخ حرفه‌ای تیکت</title>
+    <link rel="stylesheet" href="./assets/css/app.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="hero card">
+        <div class="brand">
+          <div class="logo">ن</div>
+          <strong>نگار</strong>
+        </div>
+        <h1>ضبط سریع، تایید لحظه‌ای، خروجی آماده تیکت</h1>
+        <p class="sub">
+          جریان کار برای اپراتور بهینه شده: صحبت → پیش‌نمایش → یک کلیک تایید →
+          متن اصلی پر می‌شود؛ تنظیمات پیشرفته جمع شده تا مزاحم سرعت نباشد.
+        </p>
+        <div class="chips">
+          <span class="chip">بدون API Key</span>
+          <span class="chip">Web Speech API</span>
+          <span class="chip">میانبر Enter برای تایید</span>
+          <span class="chip">Space ضبط</span>
+        </div>
+        <div class="no-support" id="noSupport">
+          مرورگر شما از تشخیص گفتار پشتیبانی نمی‌کند. لطفا از Chrome یا Edge
+          استفاده کنید.
+        </div>
+      </header>
+
+      <section class="layout">
+        <article class="card workspace">
+          <p class="section-title workspace-label">فضای کار ضبط</p>
+
+          <div class="capture-strip" id="captureStrip">
+            <div class="capture-left">
+              <div class="btn-wrap" id="btnWrap">
+                <div class="ring"></div>
+                <div class="ring"></div>
+                <button
+                  class="rec-btn"
+                  id="recBtn"
+                  type="button"
+                  title="شروع یا توقف ضبط (Space)"
+                  aria-label="شروع یا توقف ضبط"
+                >
+                  <svg
+                    class="mic-icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <rect x="9" y="2" width="6" height="12" rx="3"></rect>
+                    <path d="M5 10a7 7 0 0 0 14 0"></path>
+                    <line x1="12" y1="19" x2="12" y2="22"></line>
+                    <line x1="9" y1="22" x2="15" y2="22"></line>
+                  </svg>
+                  <svg class="stop-icon" viewBox="0 0 24 24" fill="currentColor">
+                    <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+                  </svg>
+                </button>
+              </div>
+              <div class="timer" id="timer">0:00</div>
+            </div>
+            <div class="capture-main">
+              <p class="status status-inline" id="status">
+                برای شروع، روی میکروفون بزنید یا Space
+              </p>
+              <button
+                id="primeMicBtn"
+                type="button"
+                class="ghost-btn"
+                title="یک‌بار مجوز میکروفون"
+              >
+                فعال‌سازی میکروفون (یک‌بار)
+              </button>
+            </div>
+          </div>
+
+          <div class="interim-dock" id="interimBlock">
+            <div class="interim-head">
+              <span class="interim-label">پیش‌نمایش زنده</span>
+              <kbd class="kbd-hint">Enter تایید</kbd>
+            </div>
+            <div class="interim-row">
+              <p class="interim-live" id="interimLive" aria-live="polite"></p>
+              <button
+                id="confirmInterimBtn"
+                type="button"
+                class="primary confirm-interim-btn"
+                title="انتقال به متن اصلی (Enter)"
+                disabled
+              >
+                تایید ↑
+              </button>
+            </div>
+            <p class="interim-hint">
+              متن اینجا را چک کنید؛ وقتی درست بود «تایید» یا Enter بزنید تا به
+              باکس پایین برود و بلافاصله جمله بعد را بگویید.
+            </p>
+          </div>
+
+          <label class="field-label" for="transcriptBox">متن نهایی (قابل ویرایش)</label>
+          <textarea
+            id="transcriptBox"
+            class="text-box text-box-main"
+            placeholder="بعد از هر تایید، متن اینجا جمع می‌شود..."
+            spellcheck="false"
+          ></textarea>
+
+          <div class="toolbar toolbar-record">
+            <button id="quickFixBtn" type="button" title="حذف سریع آخرین بخش">
+              حذف آخر
+            </button>
+            <button id="splitSentenceBtn" type="button">تفکیک جملات</button>
+            <button id="copyTranscriptBtn" type="button">کپی</button>
+            <button id="downloadTranscriptBtn" type="button">TXT</button>
+            <button id="clearTranscriptBtn" type="button" class="toolbar-muted">
+              پاک
+            </button>
+          </div>
+
+          <div class="meta-row">
+            <span class="meta" id="wordCount">کلمات: 0</span>
+            <span class="meta" id="charCount">کاراکتر: 0</span>
+            <span class="meta kbd-meta"><kbd>Space</kbd> ضبط</span>
+            <span class="meta kbd-meta"><kbd>Enter</kbd> تایید پیش‌نمایش</span>
+          </div>
+
+          <details class="advanced-details" id="advancedDetails">
+            <summary>تنظیمات دقت و استخراج اطلاعات</summary>
+            <div class="smart-box smart-box-inner">
+              <p class="section-title">تنظیمات دقت</p>
+              <div class="smart-grid">
+                <label class="check-row">
+                  <input id="smartNumberToggle" type="checkbox" checked />
+                  <span>عدد گفتاری → رقم</span>
+                </label>
+                <label class="check-row">
+                  <input id="smartTechToggle" type="checkbox" checked />
+                  <span>واژه‌های فنی (API, CRM, …)</span>
+                </label>
+                <label class="check-row">
+                  <input id="autoSentenceToggle" type="checkbox" checked />
+                  <span>تفکیک خودکار جمله</span>
+                </label>
+              </div>
+              <label for="customReplacements">واژه‌نامه (هر خط: نادرست=درست)</label>
+              <textarea
+                id="customReplacements"
+                class="text-box mini-box"
+                placeholder="ای پی آی=API"
+              ></textarea>
+              <button id="saveSmartSettingsBtn" type="button">ذخیره تنظیمات</button>
+            </div>
+            <div class="smart-box smart-box-inner">
+              <p class="section-title">اطلاعات خاص</p>
+              <div class="entity-toolbar">
+                <button id="extractInfoBtn" type="button">استخراج</button>
+                <button id="copyInfoJsonBtn" type="button">کپی JSON</button>
+              </div>
+              <div id="entityPanel" class="entity-panel">
+                <p class="entity-empty">هنوز استخراج نشده.</p>
+              </div>
+            </div>
+          </details>
+        </article>
+
+        <aside class="card history-card">
+          <div class="history-head">
+            <p class="section-title">تاریخچه</p>
+            <button id="clearAllHistoryBtn" type="button" class="danger-btn">
+              حذف همه
+            </button>
+          </div>
+          <div id="historyList" class="history"></div>
+        </aside>
+      </section>
+
+      <section class="card ticket-card">
+        <p class="section-title">بازنویسی پاسخ تیکت</p>
+
+        <div class="ticket-grid">
+          <div>
+            <label for="customerName">نام مشتری</label>
+            <input id="customerName" type="text" placeholder="اختیاری" />
+          </div>
+          <div>
+            <label for="ticketId">شماره تیکت</label>
+            <input id="ticketId" type="text" placeholder="#84512" />
+          </div>
+          <div>
+            <label for="toneSelect">لحن</label>
+            <select id="toneSelect">
+              <option value="formal">رسمی</option>
+              <option value="friendly">رسمی-صمیمی</option>
+              <option value="short">کوتاه</option>
+            </select>
+          </div>
+          <div>
+            <label for="purposeSelect">هدف</label>
+            <select id="purposeSelect">
+              <option value="reply">پاسخ</option>
+              <option value="followup">پیگیری</option>
+              <option value="apology">عذرخواهی</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="toolbar toolbar-ticket">
+          <button id="generateReplyBtn" class="primary" type="button">
+            ساخت پاسخ
+          </button>
+          <button id="copyReplyBtn" type="button">کپی پاسخ</button>
+          <button id="clearReplyBtn" type="button" class="toolbar-muted">پاک</button>
+          <button id="useTranscriptBtn" type="button">از متن خام</button>
+        </div>
+
+        <textarea
+          id="replyBox"
+          class="text-box reply-box"
+          placeholder="پاسخ آماده ارسال..."
+          spellcheck="false"
+        ></textarea>
+      </section>
+    </main>
+
+    <div class="toast" id="toast"></div>
+    <script src="./assets/js/app.js"></script>
+  </body>
+</html>
